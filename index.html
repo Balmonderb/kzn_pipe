@@ -144,7 +144,7 @@ body.kb-lock{overflow:hidden}
    Panel HTML olarak indirilirse (gömülü veriyle) bu katman devreye girmez, dosya tek başına açılır. */
 (function(){
 'use strict';
-const VER='2026.12.08-1',VER_DATE='08.12.2026';
+const VER='2026.12.08-2',VER_DATE='08.12.2026';
 const LS={gh:'kzn_gh',tok:'kzn_tok',pw:'kzn_pw'};
 const FILES={meta:'meta.json',data:'data.bin',img:'img.bin'};
 const ITER=250000,CHK='KZN-PIPE-OK';
@@ -217,18 +217,18 @@ async function login(pw,rem){if(!pw){msg('Şifreyi yaz.',1);return;}
     setTimeout(()=>{kbHeader();if(offline&&window.toast)toast('İnternet yok — bu cihazdaki son kopya açıldı ('+new Date(D.savedAt).toLocaleString('tr-TR')+').',8000);},500);
   }catch(e){msg(H(e.message),1);}}
 function setupView(){gate(`<h2>Kurulum — ilk yükleme</h2>${verLine()}<div class="kbsub">GitHub'da (${H(ghCfg().owner+'/'+ghCfg().repo)}) henüz veri yok. Bir kez yapılır.</div>
-  <ol class="kbol"><li>Eski panel dosyası <b>Kazan_Boru_Takip_Sistemi.html</b> (resimler ve temel veri için) <input type="file" id="kbFHtml" accept=".html,.htm"></li>
-  <li>JSON yedeği <span class="muted">(varsa — senin eklediğin ölçümler, bantlar, plan)</span> <input type="file" id="kbFJson" accept=".json"></li>
+  <ol class="kbol"><li>Eski panel dosyası <b>Kazan_Boru_Takip_Sistemi.html</b> (resimler ve temel veri için) <input type="file" id="kbFHtml" accept=".html,.htm,.gz"></li>
+  <li>JSON yedeği <span class="muted">(varsa — senin eklediğin ölçümler, bantlar, plan)</span> <input type="file" id="kbFJson" accept=".json,.gz"></li>
   <li>Panel şifresi <input type="password" id="kbP1" placeholder="Şifre (en az 8 karakter)"><input type="password" id="kbP2" placeholder="Şifre tekrar"></li>
   <li>GitHub anahtarı (token) <input type="password" id="kbTok" placeholder="github_pat_…" value="${H(ls.get(LS.tok)||'')}"></li></ol>
   <button id="kbSetup" class="kbpri">Şifrele ve GitHub'a yükle</button><div id="kbMsg"></div><div class="kblinks"><a href="#" id="kbCfgL">GitHub ayarları</a></div>`);
   $id('kbCfgL').onclick=e=>{e.preventDefault();settingsView(true);};
   $id('kbSetup').onclick=async()=>{try{const fh=$id('kbFHtml').files[0],fj=$id('kbFJson').files[0],p1=$id('kbP1').value,p2=$id('kbP2').value,tok=$id('kbTok').value.trim();
     if(!fh)throw new Error('Eski panel HTML dosyasını seç.');if(p1.length<8)throw new Error('Şifre en az 8 karakter olmalı.');if(p1!==p2)throw new Error('Şifreler aynı değil.');if(!tok)throw new Error('GitHub anahtarını gir.');ls.set(LS.tok,tok);
-    msg('Dosyalar okunuyor…');const html=await fh.text();const tag=id=>{const m=new RegExp('<script id="'+id+'"[^>]*>([\\s\\S]*?)<\\/script>').exec(html);return m?m[1]:'';};
-    const imgTxt=tag('img-data').trim(),dataB64=tag('boru-data').trim();if(!imgTxt||!dataB64)throw new Error('Bu dosya Kazan Boru Takip paneli değil (gömülü veri/resim bulunamadı).');
-    let M=JSON.parse(dec.decode(await gunz(unb64(dataB64)))),ST={plan:{},rules:null,extra:{}};
-    if(fj){const o=JSON.parse(await fj.text());if(o.format!=='KazanBoruTakip-yedek'||!o.M)throw new Error('JSON dosyası Kazan Boru Takip yedeği değil.');M=o.M;ST=o.ST||ST;}
+    msg('Dosyalar okunuyor…');const rd=async f=>/\.gz$/i.test(f.name)?dec.decode(await gunz(new Uint8Array(await f.arrayBuffer()))):await f.text();const html=await rd(fh);const tag=id=>{const m=new RegExp('<script id="'+id+'"[^>]*>([\\s\\S]*?)<\\/script>').exec(html);return m?m[1]:'';};
+    const imgTxt=tag('img-data').trim(),dataB64=tag('boru-data').trim();if(!imgTxt||(!dataB64&&!fj))throw new Error('Bu dosya Kazan Boru Takip paneli değil (gömülü veri/resim bulunamadı).');
+    let M=dataB64?JSON.parse(dec.decode(await gunz(unb64(dataB64)))):null,ST={plan:{},rules:null,extra:{}};
+    if(fj){const o=JSON.parse(await rd(fj));if(o.format!=='KazanBoruTakip-yedek'||!o.M)throw new Error('JSON dosyası Kazan Boru Takip yedeği değil.');M=o.M;ST=o.ST||ST;}
     const savedAt=new Date().toISOString(),imgId='i'+Date.now().toString(36);msg('Şifreleniyor…');
     const {key,meta}=await newMeta(p1,savedAt,imgId,{});const dataU=await packData(key,M,ST,savedAt),imgU=await packImgs(key,imgTxt);meta.data.size=dataU.length;meta.img.size=imgU.length;
     await ghCommit([{path:FILES.img,bytes:imgU},{path:FILES.data,bytes:dataU},{path:FILES.meta,bytes:enc.encode(JSON.stringify(meta,null,1))}],'Kurulum: şifreli veri ve resimler · '+new Date().toLocaleString('tr-TR'),t=>msg(t));
@@ -280,7 +280,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('
 </script>
 </head>
 <body class="kb-lock">
-<div id="kbGate" class="noprint"><div id="kbBox"><h2>Kazan Boru Takip Sistemi</h2><div class="kbver">Sürüm <b>2026.12.08-1</b> · 08.12.2026</div><div id="kbMsg">Yükleniyor…</div></div></div><div id="kbDlg" class="noprint"><div id="kbDlgBox"></div></div>
+<div id="kbGate" class="noprint"><div id="kbBox"><h2>Kazan Boru Takip Sistemi</h2><div class="kbver">Sürüm <b>2026.12.08-2</b> · 08.12.2026</div><div id="kbMsg">Yükleniyor…</div></div></div><div id="kbDlg" class="noprint"><div id="kbDlgBox"></div></div>
 <header>
   <div class="hrow">
     <div>
