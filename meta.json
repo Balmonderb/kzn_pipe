@@ -1,0 +1,18 @@
+{
+ "app": "kzn_pipe",
+ "v": 1,
+ "savedAt": "2026-12-08T14:07:08.036Z",
+ "appVer": "2026.12.08-2",
+ "salt": "gqql/NnrqCKcBmh7/kBytw==",
+ "iter": 250000,
+ "chk": "0tgFamSgL3owSapu3cV2X1Vt3NH2tI2qxasewrXWKUaeuy5rvnFG",
+ "data": {
+  "file": "data.bin",
+  "size": 2671614
+ },
+ "img": {
+  "file": "img.bin",
+  "id": "imxerwohw",
+  "size": 7424058
+ }
+}
